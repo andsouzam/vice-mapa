@@ -1,0 +1,1722 @@
+:root {
+  --gulf: #0f1d30; /* panels, matches the night tiles' water */
+  --gulf-glass: rgba(15, 29, 48, 0.86);
+  --deep: #091321;
+  --pink: #ff5fa2; /* deco neon */
+  --teal: #3fe0d0; /* pool tile */
+  --sand: #f2d7a6;
+  --bone: #f5efe6;
+  --haze: #8c9bb5;
+  --line: rgba(245, 239, 230, 0.09);
+  --sunset: linear-gradient(100deg, #ff5fa2 0%, #ff8a5c 45%, #ffc86b 70%, #3fe0d0 100%);
+  --wide: 125%;
+}
+* {
+  box-sizing: border-box;
+}
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: var(--deep);
+  color: var(--bone);
+  font:
+    400 14px/1.45 Archivo,
+    system-ui,
+    sans-serif;
+}
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+:focus-visible {
+  outline: 2px solid var(--teal);
+  outline-offset: 2px;
+}
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+#map {
+  position: absolute;
+  inset: 0;
+  background: var(--deep);
+}
+
+/* Floating panel */
+#side {
+  position: absolute;
+  z-index: 1000;
+  top: 12px;
+  inset-inline-start: 12px;
+  bottom: 12px;
+  width: 390px;
+  max-width: calc(100vw - 24px);
+  display: flex;
+  flex-direction: column;
+  background: var(--gulf-glass);
+  backdrop-filter: blur(16px) saturate(1.3);
+  -webkit-backdrop-filter: blur(16px) saturate(1.3);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+  transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+body.closed #side {
+  transform: translateX(calc(-100% - 24px));
+}
+/* Right to left (Arabic) the panel sits on the right, so it slides away to the right. */
+[dir="rtl"] body.closed #side {
+  transform: translateX(calc(100% + 24px));
+}
+
+#side header {
+  padding: 18px 18px 12px;
+}
+.brand {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+.wordmark {
+  margin: 0;
+  font:
+    400 38px/1 Monoton,
+    Archivo,
+    sans-serif;
+  letter-spacing: 0.02em;
+  background: var(--sunset);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.brand-title {
+  margin: 0;
+  font: inherit;
+}
+.brand-title > span:not(.vh) {
+  display: block;
+}
+/* Read by screen readers and search engines, not shown. */
+.vh {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.tagline {
+  margin: 6px 0 14px;
+  color: var(--sand);
+  font-stretch: var(--wide);
+  font-weight: 500;
+  font-size: 12.5px;
+}
+.icon-btn {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: none;
+  cursor: pointer;
+  font-size: 18px;
+  line-height: 1;
+  color: var(--haze);
+}
+.icon-btn:hover {
+  color: var(--bone);
+  border-color: var(--haze);
+}
+
+.search {
+  position: relative;
+}
+#q {
+  width: 100%;
+  padding: 10px 12px;
+  padding-inline-start: 36px;
+  background: var(--deep);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+#q::placeholder {
+  color: var(--haze);
+}
+.search svg {
+  position: absolute;
+  inset-inline-start: 12px;
+  top: 50%;
+  translate: 0 -50%;
+  color: var(--haze);
+  pointer-events: none;
+}
+/* The ⌘K hint (a kbd, styled below): keyboard users only, and only while the box is empty and unfocused. */
+.search-key {
+  position: absolute;
+  inset-inline-end: 10px;
+  top: 50%;
+  translate: 0 -50%;
+  pointer-events: none;
+}
+.search:focus-within .search-key,
+.search:has(#q:not(:placeholder-shown)) .search-key {
+  display: none;
+}
+@media (pointer: coarse) {
+  .search-key {
+    display: none;
+  }
+}
+#results {
+  margin: 6px 0 0;
+  max-height: 46vh;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+#results:empty {
+  display: none;
+}
+.result-head {
+  margin: 10px 8px 2px;
+  color: var(--sand);
+  font-size: 12.5px;
+  font-weight: 600;
+  font-stretch: var(--wide);
+}
+.result {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+/* The keyboard-active result: a teal edge, so it reads as "where Enter goes", not just hover. */
+.result[aria-selected="true"] {
+  background: rgba(63, 224, 208, 0.1);
+  box-shadow: inset 2px 0 0 var(--teal);
+}
+[dir="rtl"] .result[aria-selected="true"] {
+  box-shadow: inset -2px 0 0 var(--teal);
+}
+.result img {
+  width: 24px;
+  height: 24px;
+  flex: none;
+  object-fit: contain;
+}
+.result small {
+  display: block;
+  color: var(--haze);
+  font-size: 12px;
+}
+/* Districts get a dashed ring, echoing the dashed outlines on the map. */
+.result-pin {
+  width: 22px;
+  height: 22px;
+  margin: 1px;
+  flex: none;
+  border-radius: 50%;
+  border: 2px dashed var(--bone);
+  opacity: 0.8;
+}
+.result-dot {
+  width: 10px;
+  height: 10px;
+  margin: 7px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--haze);
+}
+.result-note {
+  margin: 8px 8px 2px;
+  color: var(--haze);
+  font-size: 12.5px;
+}
+
+.bar {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+  padding: 4px 18px 12px;
+  border-bottom: 1px solid var(--line);
+}
+.seg {
+  display: inline-flex;
+  padding: 3px;
+  gap: 2px;
+  background: var(--deep);
+  border-radius: 11px;
+}
+.seg label {
+  padding: 5px 12px;
+  border-radius: 8px;
+  cursor: pointer;
+  color: var(--haze);
+  font-weight: 500;
+}
+.seg input {
+  position: absolute;
+  opacity: 0;
+}
+.seg label:has(input:checked) {
+  background: var(--bone);
+  color: var(--gulf);
+}
+.seg label:has(input:focus-visible) {
+  outline: 2px solid var(--teal);
+}
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  cursor: pointer;
+  color: var(--haze);
+  font-size: 13px;
+}
+.chip-on {
+  background: none;
+  font: inherit;
+  font-size: 13px;
+}
+.chip input {
+  accent-color: var(--teal);
+  margin: 0;
+}
+.chip-on,
+.chip:has(input:checked) {
+  color: var(--bone);
+  border-color: rgba(63, 224, 208, 0.4);
+}
+
+#scroll {
+  flex: 1;
+  overflow: auto;
+  padding: 0 10px 12px; /* none on top: the sticky tabs sit flush, so rows never show above them */
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+}
+.group-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 10px 0 4px;
+  padding: 6px 8px;
+  border-radius: 10px;
+  list-style: none;
+}
+summary.group-head {
+  cursor: pointer;
+}
+.group-head::-webkit-details-marker {
+  display: none;
+}
+summary.group-head:hover {
+  background: rgba(245, 239, 230, 0.04);
+}
+.group-head .chev {
+  color: var(--haze);
+  transition: transform 0.15s;
+}
+details.group:not([open]) .chev {
+  transform: rotate(-90deg);
+}
+[dir="rtl"] details.group:not([open]) .chev {
+  transform: rotate(90deg);
+}
+.group-head h2 {
+  flex: 1;
+  margin: 0;
+  font-size: 15px;
+  font-weight: 650;
+  font-stretch: var(--wide);
+  color: var(--sand);
+}
+.kind {
+  position: relative; /* keeps its hidden checkbox inside the scrolling list: focusing it must not scroll the page */
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 8px;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: opacity 0.15s;
+}
+.kind:hover {
+  background: rgba(245, 239, 230, 0.05);
+}
+.kind img {
+  width: 28px;
+  height: 28px;
+  flex: none;
+  object-fit: contain;
+}
+.kind .name {
+  flex: 1;
+}
+.kind .count {
+  color: var(--haze);
+  font-variant-numeric: tabular-nums;
+  font-size: 12.5px;
+}
+.kind:has(input:not(:checked)) {
+  opacity: 0.38;
+}
+.kind:has(input:focus-visible) {
+  outline: 2px solid var(--teal);
+}
+
+#side footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  padding: 12px 18px 14px;
+  border-top: 1px solid var(--line);
+}
+.btn {
+  padding: 8px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: rgba(245, 239, 230, 0.04);
+  cursor: pointer;
+  font-weight: 500;
+}
+.btn:hover {
+  border-color: var(--haze);
+}
+.btn.primary {
+  background: var(--bone);
+  color: var(--gulf);
+  border-color: var(--bone);
+}
+.more-menu .lang {
+  padding: 7px 8px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--gulf);
+  color: inherit;
+  font: inherit;
+  font-size: 16px; /* under 16px iOS zooms the page when it opens */
+}
+.more-menu .links {
+  display: flex;
+  justify-content: space-between;
+  padding: 2px 4px 0;
+  font-size: 12.5px;
+}
+.more-menu .links a {
+  color: var(--haze);
+}
+.more-menu .links a:hover {
+  color: var(--bone);
+}
+/* A pill in the map's sand tone, so it doesn't compete with "Embed map". */
+#side footer .sponsor {
+  flex-basis: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: var(--sand);
+  color: var(--gulf);
+  font-weight: 600;
+  text-decoration: none;
+  transition: transform 0.15s;
+}
+#side footer .sponsor:hover,
+#side footer .sponsor:focus-visible {
+  transform: scale(1.02);
+}
+#side footer .sponsor svg {
+  width: 16px;
+  height: 16px;
+  fill: currentColor;
+}
+@media (prefers-reduced-motion: reduce) {
+  #side footer .sponsor {
+    transition: none;
+  }
+  #side footer .sponsor:hover,
+  #side footer .sponsor:focus-visible {
+    transform: none;
+  }
+}
+a {
+  color: var(--teal);
+}
+
+/* Map chrome */
+.maplibregl-map {
+  font: inherit;
+}
+.ctl {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 14px;
+  border-radius: 12px;
+  cursor: pointer;
+  background: var(--gulf-glass) !important;
+  color: var(--bone) !important;
+  border: 1px solid var(--line) !important;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  text-decoration: none;
+  font-weight: 500;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+body:not(.closed) .ctl-filters {
+  visibility: hidden;
+}
+.maplibregl-ctrl-group {
+  border: 1px solid var(--line) !important;
+  border-radius: 12px !important;
+  overflow: hidden;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35) !important;
+}
+.maplibregl-ctrl-group {
+  background: var(--gulf-glass) !important;
+}
+.maplibregl-ctrl-group button {
+  border-color: var(--line) !important;
+  width: 36px !important;
+  height: 36px !important;
+}
+/* MapLibre's zoom glyphs are dark SVGs; turn them bone-white on the dark buttons. */
+.maplibregl-ctrl-group button .maplibregl-ctrl-icon {
+  filter: invert(1) brightness(1.1);
+}
+.ctl-measure {
+  display: grid !important;
+  place-items: center;
+  color: var(--bone);
+}
+.ctl-measure[aria-pressed="true"] {
+  background: #3fe0d0 !important;
+  color: var(--gulf);
+}
+/* District names would take the click meant for a point. */
+.measuring .maplibregl-marker {
+  pointer-events: none;
+}
+.measure-readout {
+  position: absolute;
+  z-index: 2;
+  inset-block-start: 14px;
+  inset-inline: 0;
+  width: fit-content;
+  max-width: calc(100% - 32px);
+  margin-inline: auto;
+  padding: 8px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--gulf-glass);
+  color: var(--bone);
+  font-weight: 600;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  pointer-events: none;
+}
+.measure-readout:empty {
+  display: none;
+}
+@media (max-width: 799px) {
+  .measure-readout {
+    inset-block-start: 66px; /* below the Filters button */
+  }
+}
+.maplibregl-ctrl-attrib {
+  background: rgba(9, 19, 33, 0.7) !important;
+  color: var(--haze) !important;
+  border-radius: 8px 0 0 0;
+}
+.maplibregl-ctrl-attrib a {
+  color: var(--bone) !important;
+}
+.tip {
+  pointer-events: none;
+}
+.tip .maplibregl-popup-content {
+  padding: 6px 10px;
+  background: var(--gulf);
+  color: var(--bone);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
+  font-weight: 500;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.tip .maplibregl-popup-tip {
+  border-top-color: var(--gulf) !important;
+}
+
+/* District names: cartographic wide tracking with a halo */
+.ctl-icon {
+  padding: 9px;
+  margin-bottom: 4px;
+}
+.coords {
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: rgba(9, 19, 33, 0.7);
+  color: var(--sand);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  white-space: pre;
+  pointer-events: none;
+}
+.coords:empty {
+  display: none;
+}
+.place-label {
+  cursor: pointer;
+}
+.zoom-far .place-label {
+  display: none;
+}
+.zoom-mid .place-label span {
+  font-size: 11px;
+  letter-spacing: 0.1em;
+}
+.place-label span {
+  display: block;
+  transform: translate(-50%, -50%);
+  white-space: nowrap;
+  font-weight: 700;
+  font-stretch: var(--wide);
+  font-size: 13px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--bone);
+  text-shadow:
+    0 0 2px var(--deep),
+    0 0 6px var(--deep),
+    0 0 12px var(--deep);
+}
+
+/* Popup */
+.maplibregl-popup:not(.tip) .maplibregl-popup-content {
+  padding: 0;
+  overflow: hidden;
+  border-radius: 14px;
+  background: var(--gulf);
+  color: var(--bone);
+  border: 1px solid var(--line);
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.55);
+}
+.maplibregl-popup-anchor-bottom:not(.tip) .maplibregl-popup-tip {
+  border-top-color: var(--gulf);
+}
+.maplibregl-popup-close-button {
+  z-index: 1;
+  top: 8px;
+  right: 8px;
+  left: auto;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: rgba(9, 19, 33, 0.7);
+  color: var(--bone);
+  font:
+    20px/26px Archivo,
+    sans-serif;
+}
+.pop-shot img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  background: var(--deep);
+}
+.pop-body {
+  padding: 12px 16px 14px;
+}
+.pop-kind {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--sand);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+.pop-kind img {
+  width: 22px;
+  height: 22px;
+  object-fit: contain;
+}
+.pop-edition {
+  display: inline-block;
+  margin: 6px 0 0;
+  padding: 1px 8px;
+  border: 1px solid var(--sand);
+  border-radius: 999px;
+  color: var(--sand);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+/* The original name under a translated one, as on a translated card game's cards. */
+.pop .pop-orig {
+  margin: 2px 0 0;
+  color: var(--haze);
+  font-size: 12.5px;
+}
+.pop h3 {
+  margin: 6px 0 0;
+  font-size: 17px;
+  line-height: 1.25;
+  font-weight: 650;
+  font-stretch: var(--wide);
+}
+.pop p {
+  margin: 8px 0 0;
+}
+.pop-facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 2px 12px;
+  margin: 8px 0 0;
+  font-size: 13px;
+}
+.pop-facts dt {
+  color: var(--haze);
+}
+.pop-facts dd {
+  margin: 0;
+}
+.pop .muted {
+  color: var(--haze);
+}
+.pop-actions {
+  display: flex;
+  flex-wrap: wrap; /* on a phone the buttons wrap, not the words inside them */
+  gap: 8px;
+  margin-top: 14px;
+}
+.pop-actions .btn {
+  white-space: nowrap;
+}
+.pop-actions .btn {
+  padding: 6px 12px;
+  font-size: 13px;
+}
+.found-btn[aria-pressed="true"] {
+  background: var(--teal);
+  border-color: var(--teal);
+  color: var(--gulf);
+}
+
+/* Location card: what and where up top, the stunt challenge as a callout, actions in a darker tray below. */
+.pop-kind .pop-where {
+  margin-inline-start: auto;
+  color: var(--haze);
+  font-weight: 400;
+  white-space: nowrap;
+}
+.pop-body > p[dir] {
+  max-width: 60ch;
+  line-height: 1.5;
+}
+.pop-challenge {
+  margin-top: 10px;
+  padding: 8px 12px 9px;
+  border-inline-start: 3px solid var(--pink);
+  border-radius: 0 8px 8px 0;
+  background: rgba(255, 95, 162, 0.08);
+}
+.pop-challenge span {
+  color: var(--pink);
+  font-size: 12px;
+  font-weight: 600;
+}
+.pop .pop-challenge p {
+  margin: 2px 0 0;
+  font-size: 14px;
+  line-height: 1.4;
+}
+.pop-tray {
+  padding: 12px 16px;
+  border-top: 1px solid var(--line);
+  background: var(--deep);
+}
+/* Mark as found and Next nearby on one line, the rest behind ⋯. */
+.pop-tray .pop-actions {
+  flex-wrap: nowrap;
+  margin-top: 0;
+}
+.pop-tray .pop-actions .btn {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 10px;
+  text-align: center;
+  /* Longer languages ("Marquer comme trouvé") take two lines rather than pushing ⋯ off the card. */
+  white-space: normal;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+.pop-tray .found-btn {
+  flex: 1.3;
+  background: var(--bone);
+  border-color: var(--bone);
+  color: var(--gulf);
+  font-weight: 600;
+}
+.pop-tray .found-btn:hover {
+  background: #fff;
+}
+.pop-tray .found-btn[aria-pressed="true"] {
+  background: var(--teal);
+  border-color: var(--teal);
+  color: var(--gulf);
+}
+.pop-tray .found-btn[aria-pressed="true"]::before {
+  content: "✓ ";
+}
+.pop-tray .pop-actions .pop-more {
+  flex: none;
+  width: 42px;
+  padding: 6px 0;
+  font-size: 18px;
+  line-height: 1;
+}
+.pop-tray:has(.pop-menu:popover-open) .pop-more {
+  border-color: var(--haze);
+  background: rgba(245, 239, 230, 0.12);
+}
+.menu.pop-menu {
+  width: 210px;
+}
+.pop-menu a.item {
+  text-decoration: none;
+}
+.menu .item.pop-report {
+  font-size: inherit;
+  color: #ffb4c8;
+}
+@supports (position-area: block-end) {
+  [popovertarget="pop-menu"] {
+    anchor-name: --pop;
+  }
+  .menu.pop-menu {
+    position-anchor: --pop;
+    position-area: block-end span-inline-start;
+  }
+}
+
+/* Selected marker: one ring that answers the click */
+.pulse {
+  width: 0;
+  height: 0;
+}
+.pulse::after {
+  content: "";
+  position: absolute;
+  left: -22px;
+  top: -22px;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 2px solid var(--bone);
+  animation: pulse 1.6s ease-out infinite;
+  pointer-events: none;
+}
+@keyframes pulse {
+  from {
+    transform: scale(0.55);
+    opacity: 1;
+  }
+  to {
+    transform: scale(1.35);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pulse::after {
+    animation: none;
+    transform: scale(1);
+  }
+  #side {
+    transition: none;
+  }
+}
+
+dialog {
+  background: var(--gulf);
+  color: var(--bone);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 22px;
+  width: min(560px, calc(100vw - 32px));
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+}
+dialog::backdrop {
+  background: rgba(9, 19, 33, 0.7);
+  backdrop-filter: blur(3px);
+}
+dialog h3 {
+  margin: 0 0 6px;
+  font-size: 20px;
+  font-weight: 650;
+  font-stretch: var(--wide);
+}
+dialog p {
+  margin: 0 0 14px;
+  color: var(--haze);
+  max-width: 60ch;
+}
+dialog textarea {
+  width: 100%;
+  height: 104px;
+  resize: vertical;
+  background: var(--deep);
+  color: var(--sand);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 10px;
+  font:
+    12.5px/1.5 ui-monospace,
+    SFMono-Regular,
+    Menlo,
+    monospace;
+}
+dialog input[type="number"] {
+  width: 84px;
+  background: var(--deep);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 5px 8px;
+}
+dialog .row {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin: 12px 0;
+}
+dialog .row input[type="checkbox"] {
+  accent-color: var(--teal);
+}
+.load-error {
+  padding: 24px;
+  color: var(--sand);
+}
+
+[dir="rtl"] .maplibregl-popup-close-button {
+  right: auto;
+  left: 8px;
+}
+
+/* Phones: the panel takes the whole screen (it closes again when you pick a result), touch
+   targets reach about 44px, and inputs use 16px text so iOS doesn't zoom the page on focus. */
+@media (max-width: 520px) {
+  #side {
+    top: 8px;
+    left: 8px;
+    right: 8px;
+    bottom: 8px;
+    width: auto;
+    max-width: none;
+  }
+  body.closed #side {
+    transform: translateX(calc(-100% - 16px));
+  }
+  [dir="rtl"] body.closed #side {
+    transform: translateX(calc(100% + 16px));
+  }
+}
+@media (pointer: coarse) {
+  #q,
+  dialog input,
+  dialog textarea {
+    font-size: 16px;
+  }
+  .seg label,
+  .chip,
+  .btn {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+  }
+  .tool,
+  .menu .item,
+  .tabs [role="tab"] {
+    min-height: 44px;
+  }
+  .kind {
+    min-height: 44px;
+  }
+  .result {
+    min-height: 44px;
+  }
+  .icon-btn {
+    width: 44px;
+    height: 44px;
+  }
+}
+
+/* "Report a problem" under a location's actions, and the report-a-missing-location popup's button. */
+.pop-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin-top: 10px;
+}
+.pop-report {
+  display: inline-block;
+  color: var(--haze);
+  font-size: 12.5px;
+}
+.pop-report:hover {
+  color: var(--bone);
+}
+.pop-actions a.btn {
+  text-decoration: none;
+}
+.maplibregl-map .pop-actions a.btn.primary {
+  color: var(--gulf);
+}
+
+/* "In view": the on-screen locations as a list, for keyboards and screen readers. */
+.in-view ul {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 6px;
+}
+.in-view button {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: start;
+  background: none;
+  border: 0;
+  padding: 6px 8px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.in-view button:hover {
+  background: rgba(245, 239, 230, 0.06);
+}
+.in-view img {
+  width: 24px;
+  height: 24px;
+  flex: none;
+  object-fit: contain;
+}
+.in-view small {
+  display: block;
+  color: var(--haze);
+  font-size: 12px;
+}
+.in-view .hint {
+  margin: 0 8px 6px;
+  color: var(--haze);
+  font-size: 12.5px;
+}
+.group-head h2 .count {
+  color: var(--haze);
+  font-weight: 400;
+}
+@media (pointer: coarse) {
+  .in-view button {
+    min-height: 44px;
+  }
+}
+
+/* Options and ⋯: quiet buttons on the base map line that open native popovers. */
+.tool {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 4px 11px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: none;
+  color: var(--haze);
+  cursor: pointer;
+  font-size: 13px;
+}
+.tool:hover {
+  color: var(--bone);
+  border-color: var(--haze);
+}
+.tool em {
+  font-style: normal;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 0 6px;
+  border-radius: 99px;
+  background: rgba(63, 224, 208, 0.18);
+  color: var(--teal);
+}
+.tool.more {
+  margin-inline-start: auto;
+  font-size: 16px;
+  line-height: 1;
+}
+.menu {
+  width: 232px;
+  padding: 6px;
+  border-radius: 12px;
+  border: 1px solid rgba(63, 224, 208, 0.3);
+  background: #142640;
+  color: var(--bone);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
+  font-size: 13.5px;
+}
+.menu:popover-open {
+  display: grid;
+  gap: 2px;
+}
+/* Beside the button that opened it, where anchor positioning is supported; the browser's centred
+   default elsewhere, which still works. */
+@supports (position-area: block-end) {
+  [popovertarget="options-menu"] {
+    anchor-name: --options;
+  }
+  [popovertarget="more-menu"] {
+    anchor-name: --more;
+  }
+  .menu {
+    inset: auto;
+    margin: 6px 0 0;
+    position-anchor: --options;
+    position-area: block-end span-inline-end;
+    position-try-fallbacks: flip-inline, flip-block;
+  }
+  .more-menu {
+    position-anchor: --more;
+    position-area: block-end span-inline-start;
+  }
+}
+.menu .item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.menu .item:hover {
+  background: rgba(245, 239, 230, 0.06);
+}
+.menu input {
+  margin: 0;
+  accent-color: var(--teal);
+}
+.menu hr {
+  width: 100%;
+  margin: 4px 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+}
+.more-menu {
+  gap: 6px;
+}
+
+/* Show all / Hide all bar, pinned above the category tabs. */
+.quick-actions {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 -10px;
+  padding: 8px 14px 6px;
+  background: var(--gulf);
+}
+.qa-btn {
+  flex: 1;
+  padding: 5px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: rgba(245, 239, 230, 0.05);
+  color: var(--bone);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    border-color 0.15s,
+    opacity 0.15s;
+}
+.qa-btn:hover:not(:disabled) {
+  background: rgba(63, 224, 208, 0.12);
+  border-color: var(--teal);
+  color: var(--teal);
+}
+.qa-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.qa-count {
+  color: var(--haze);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.group-count {
+  color: var(--haze);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.only-btn {
+  opacity: 0;
+  padding: 2px 7px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--deep);
+  color: var(--teal);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition:
+    opacity 0.12s,
+    border-color 0.12s;
+}
+.kind:hover .only-btn,
+.only-btn:focus-visible {
+  opacity: 1;
+}
+/* No hover on touch screens: without this the button would be there to tap but not to see. */
+@media (hover: none) {
+  .only-btn {
+    opacity: 1;
+  }
+}
+.only-btn:hover {
+  border-color: var(--teal);
+  background: rgba(63, 224, 208, 0.14);
+}
+
+/* Category groups as tabs. The bar under each name is how much of the group is found. */
+.tabs {
+  position: sticky;
+  top: 40px;
+  z-index: 1;
+  display: flex;
+  gap: 2px;
+  margin: 0 -10px;
+  padding: 2px 10px 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+  background: var(--gulf);
+  border-bottom: 1px solid var(--line);
+}
+.tabs [role="tab"] {
+  flex: none;
+  display: grid;
+  gap: 5px;
+  padding: 9px 8px 8px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--haze);
+  font: inherit;
+  font-size: 13.5px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.tabs [role="tab"]:hover {
+  color: var(--bone);
+}
+.tabs [aria-selected="true"] {
+  color: var(--sand);
+  border-color: var(--sand);
+  font-weight: 600;
+}
+.meter {
+  display: block;
+  height: 3px;
+  border-radius: 2px;
+  background: rgba(245, 239, 230, 0.12);
+  overflow: hidden;
+}
+.meter b {
+  display: block;
+  height: 100%;
+  min-width: 2px;
+  background: var(--teal);
+  transition: width 0.3s;
+}
+.group > .group-head {
+  justify-content: space-between;
+  margin: 6px 0 2px;
+  color: var(--haze);
+  font-size: 12.5px;
+  cursor: pointer;
+}
+/* A checkbox drawn as a switch; half way when only some of the group is shown. */
+.switch {
+  appearance: none;
+  position: relative;
+  flex: none;
+  width: 32px;
+  height: 18px;
+  margin: 0;
+  border-radius: 99px;
+  background: rgba(245, 239, 230, 0.14);
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.switch::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  inset-inline-start: 3px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--haze);
+  transition: inset-inline-start 0.15s;
+}
+.switch:checked {
+  background: var(--teal);
+}
+.switch:checked::after {
+  inset-inline-start: 17px;
+  background: var(--gulf);
+}
+.switch:indeterminate {
+  background: rgba(63, 224, 208, 0.35);
+}
+.switch:indeterminate::after {
+  inset-inline-start: 10px;
+  background: var(--bone);
+}
+@media (prefers-reduced-motion: reduce) {
+  .switch,
+  .switch::after,
+  .meter b {
+    transition: none;
+  }
+}
+
+/* Touch screens: no hover, no right-click, so the coordinate and report hint would only cover the map. */
+@media (pointer: coarse) {
+  .coords {
+    display: none;
+  }
+}
+/* Phones: a solid panel, so cluster rings behind it don't fight the text. */
+@media (max-width: 520px) {
+  #side {
+    background: var(--gulf);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}
+
+/* Middle-right collapse / expand handle attached to the floating sidebar. */
+.side-toggle {
+  position: fixed;
+  z-index: 1001;
+  top: 50%;
+  inset-inline-start: 402px;
+  transform: translateY(-50%);
+  width: 24px;
+  height: 68px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-inline-start: 0;
+  border-start-end-radius: 12px;
+  border-end-end-radius: 12px;
+  background: var(--gulf-glass);
+  backdrop-filter: blur(16px) saturate(1.3);
+  -webkit-backdrop-filter: blur(16px) saturate(1.3);
+  color: var(--bone);
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+  box-shadow: 6px 8px 24px rgba(0, 0, 0, 0.35);
+  transition:
+    inset-inline-start 0.25s cubic-bezier(0.2, 0.8, 0.2, 1),
+    background 0.15s,
+    color 0.15s,
+    border-color 0.15s;
+}
+.side-toggle:hover {
+  background: var(--gulf);
+  color: var(--teal);
+  border-color: var(--teal);
+}
+body.closed .side-toggle {
+  inset-inline-start: 0;
+}
+@media (max-width: 520px) {
+  .side-toggle {
+    display: none;
+  }
+}
+
+/* The Guides tab: a followed guide's title, actions and numbered steps */
+.guide {
+  padding: 12px 4px;
+}
+.guide-title {
+  margin: 0 0 4px;
+  font-size: 18px;
+  overflow-wrap: anywhere;
+}
+.guide .muted {
+  margin: 2px 0;
+  color: var(--haze);
+  font-size: 13px;
+}
+.guide-intro {
+  margin: 8px 0;
+  overflow-wrap: anywhere;
+}
+.guide-error {
+  padding: 8px 10px;
+  border: 1px solid var(--sand);
+  border-radius: 10px;
+}
+.guide-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 10px 0;
+}
+.guide-actions .btn:disabled,
+.guide-actions .btn[aria-disabled="true"],
+.guide-step .btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.guide-actions .btn[aria-disabled="true"] {
+  pointer-events: none;
+}
+.guide-steps {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.guide-step {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 10px;
+}
+.guide-step[data-status="current"] {
+  background: rgba(242, 215, 166, 0.12);
+}
+.guide-step[data-shown] {
+  outline: 2px solid var(--sand);
+  outline-offset: -2px;
+}
+.guide-step[data-status="done"] .guide-text,
+.guide-step[data-status="removed"] .guide-text {
+  color: var(--haze);
+}
+.guide-step[data-status="removed"] .guide-text {
+  text-decoration: line-through;
+}
+.guide-mark {
+  flex: none;
+  inline-size: 24px;
+  text-align: center;
+  color: var(--sand);
+  font-weight: 700;
+}
+.guide-text {
+  flex: 1;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+.guide-text small {
+  display: block;
+  color: var(--haze);
+}
+.guide-step .btn {
+  flex: none;
+  padding: 4px 10px;
+  font-size: 13px;
+}
+.guide-step .btn[aria-pressed="true"] {
+  background: var(--teal);
+  border-color: var(--teal);
+  color: var(--gulf);
+}
+
+/* Making a guide */
+.guide-field {
+  display: grid;
+  gap: 2px;
+  margin: 0 0 8px;
+  color: var(--haze);
+  font-size: 13px;
+}
+.guide-field input,
+.guide-field textarea,
+.guide-note input,
+.guide-tip {
+  inline-size: 100%;
+  box-sizing: border-box;
+  padding: 6px 8px;
+  border: 1px solid var(--sand);
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+.guide-tip {
+  margin-block-start: 4px;
+  padding: 3px 6px;
+  font-size: 13px;
+}
+.guide-note {
+  display: flex;
+  gap: 8px;
+  margin-block: 8px;
+}
+.guide-note .btn[aria-pressed="true"] {
+  background: var(--teal);
+  color: var(--gulf);
+}
+.guide-editor .guide-step[draggable="true"] {
+  cursor: grab;
+}
+.guide-new {
+  margin-block-start: 12px;
+}
+.guide-gallery {
+  display: block;
+  margin-block-start: 12px;
+}
+.guide-ask {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+/* ⌘K box (Palette.tsx): the panel's search and its menus, in the middle of the screen. */
+dialog.palette {
+  margin-top: 12vh;
+  padding: 0;
+  width: min(620px, calc(100vw - 32px));
+  overflow: hidden;
+}
+kbd {
+  display: inline-block;
+  min-width: 1.6em;
+  padding: 1px 6px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: rgba(245, 239, 230, 0.03);
+  color: var(--haze);
+  font-size: 12px;
+  line-height: 1.4;
+  font-family: inherit;
+  text-align: center;
+}
+.palette-in {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--line);
+}
+.palette-in svg {
+  flex: none;
+  color: var(--haze);
+}
+dialog .palette-in input {
+  flex: 1;
+  min-width: 0;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  font-size: 16px;
+  outline: none;
+}
+.palette-in input::placeholder {
+  color: var(--haze);
+}
+.palette-chips {
+  display: flex;
+  gap: 6px;
+  padding: 10px 16px 2px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.palette-chip {
+  flex: none;
+  padding: 3px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: none;
+  color: var(--haze);
+  font-size: 12.5px;
+  cursor: pointer;
+}
+.palette-chip[aria-checked="true"] {
+  border-color: var(--teal);
+  background: rgba(63, 224, 208, 0.12);
+  color: var(--bone);
+}
+.palette-list {
+  max-height: min(420px, 56vh);
+  overflow: auto;
+  padding: 2px 8px 8px;
+  scrollbar-width: thin;
+}
+.palette-text {
+  flex: 1;
+  min-width: 0;
+}
+.palette-glyph {
+  width: 24px;
+  height: 24px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 7px;
+  background: rgba(245, 239, 230, 0.06);
+  font-size: 13px;
+}
+.palette-state {
+  flex: none;
+  padding: 1px 8px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--haze);
+  font-size: 11.5px;
+}
+.palette-state.on {
+  border-color: var(--teal);
+  background: var(--teal);
+  color: var(--deep);
+  font-weight: 600;
+}
+.palette-place {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 8px 0 4px;
+  padding: 10px 12px;
+  border: 1px solid rgba(255, 95, 162, 0.25);
+  border-radius: 12px;
+  background: rgba(255, 95, 162, 0.08);
+}
+.palette-place img {
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+}
+.palette-place b {
+  display: block;
+}
+.palette-place small {
+  color: var(--haze);
+  font-size: 12px;
+}
+.palette-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  padding: 9px 16px;
+  border-top: 1px solid var(--line);
+  color: var(--haze);
+  font-size: 12px;
+}
+@media (pointer: coarse) {
+  .palette-foot {
+    display: none;
+  }
+}
+
+/* The "?" list of shortcuts (Shortcuts.tsx). */
+dialog.keys {
+  margin-top: 8vh;
+  width: min(640px, calc(100vw - 32px));
+}
+.keys section {
+  margin-top: 10px;
+}
+.keys h4 {
+  margin: 0 0 2px;
+  color: var(--sand);
+  font-size: 12.5px;
+  font-stretch: var(--wide);
+}
+.keys dl {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 28px;
+  margin: 0;
+}
+.keys dl div {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 5px 0;
+  border-bottom: 1px solid var(--line);
+}
+.keys dd {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  margin: 0;
+  color: var(--haze);
+  white-space: nowrap;
+}
+.keys-toggle {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin-top: 16px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--deep);
+  cursor: pointer;
+}
+.keys-toggle input {
+  accent-color: var(--teal);
+  width: 18px;
+  height: 18px;
+}
+.keys-toggle small {
+  display: block;
+  color: var(--haze);
+  font-size: 12px;
+}
+@media (max-width: 520px) {
+  .keys dl {
+    grid-template-columns: 1fr;
+  }
+}
